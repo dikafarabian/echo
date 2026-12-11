@@ -1,0 +1,107 @@
+name: "🪞 KSU Sync (pure mirror)"
+run-name: "${{ github.event_name == 'schedule' && '🌀 Sync all (scheduled)' || '🌀 Sync selected' }}"
+on:
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+    inputs:
+      KSU:
+        description: "KSU (tiann/KernelSU)"
+        type: boolean
+        default: true
+      KOWSU:
+        description: "KOWSU (KOWX712/KernelSU)"
+        type: boolean
+        default: true
+      MIDORISU:
+        description: "MIDORISU (midori01/KernelSU)"
+        type: boolean
+        default: true
+      KSUNEXT:
+        description: "KSUNEXT (pershoot/KernelSU-Next)"
+        type: boolean
+        default: true
+      SUKISU:
+        description: "SUKISU (Forgejo shirkneko/SukiSU)"
+        type: boolean
+        default: true
+      BAKASU:
+        description: "BAKASU (Baka-SU/BakaSU)"
+        type: boolean
+        default: true
+      FINASU:
+        description: "FINASU (LyraVoid/FinaSU)"
+        type: boolean
+        default: true
+      SUSFS:
+        description: "SUSFS (simonpunk/susfs4ksu)"
+        type: boolean
+        default: true
+      SUSFS-PERSHOOT:
+        description: "SUSFS-PERSHOOT (pershoot/susfs4ksu)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-matrix:
+    name: "Prepare mirror list"
+    runs-on: ubuntu-24.04
+    outputs:
+      mirrors: ${{ steps.list.outputs.mirrors }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: "Build mirror list"
+        id: list
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            selected=$(jq -c 'keys' mirrors.json)
+          else
+            selected=$(echo "$INPUTS_JSON" | jq -c '[to_entries[] | select(.value == true or .value == "true") | .key]')
+          fi
+          mirrors=$(jq -c --argjson selected "$selected" \
+            '[to_entries[] | select(.key as $k | $selected | index($k)) | {name: .key, url: .value}]' mirrors.json)
+          [ "$(echo "$mirrors" | jq length)" -gt 0 ] || { echo "::error::No mirror selected."; exit 1; }
+          echo "mirrors=${mirrors}" >> "$GITHUB_OUTPUT"
+
+  sync:
+    name: "Sync ${{ matrix.mirror.name }}"
+    needs: prepare-matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mirror: ${{ fromJSON(needs.prepare-matrix.outputs.mirrors) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: "Mirror ${{ matrix.mirror.name }}"
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          TARGET_OWNER: ${{ github.repository_owner }}
+        run: bash sync.sh "${{ matrix.mirror.name }}" "${{ matrix.mirror.url }}"
+
+  keep-alive:
+    name: "Keep schedule alive"
+    needs: sync
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.SYNC_TOKEN }}
+      - name: "Touch repo when idle"
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 30 * 86400 )) ]; then
+            git config user.name "${{ github.repository_owner }}"
+            git config user.email "${{ github.repository_owner }}@users.noreply.github.com"
+            git commit --allow-empty -m "keep alive"
+            git push
+          fi

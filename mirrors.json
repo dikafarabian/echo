@@ -1,0 +1,11 @@
+{
+  "KSU": "https://github.com/tiann/KernelSU.git",
+  "KOWSU": "https://github.com/KOWX712/KernelSU.git",
+  "MIDORISU": "https://github.com/midori01/KernelSU.git",
+  "KSUNEXT": "https://github.com/pershoot/KernelSU-Next.git",
+  "SUKISU": "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU.git",
+  "BAKASU": "https://github.com/Baka-SU/BakaSU.git",
+  "FINASU": "https://github.com/LyraVoid/FinaSU.git",
+  "SUSFS": "https://gitlab.com/simonpunk/susfs4ksu.git",
+  "SUSFS-PERSHOOT": "https://gitlab.com/pershoot/susfs4ksu.git"
+}
