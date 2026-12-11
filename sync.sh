@@ -3,7 +3,8 @@
 # ======================================================
 # 🪞 PURE MIRROR — one upstream into one repo
 # ======================================================
-# Usage: sync.sh NAME UPSTREAM_URL
+# Usage: sync.sh REPO UPSTREAM_URL [PREFIX]
+# PREFIX is put in front of every branch and tag name when one repo mirrors several upstreams.
 # Branches and tags are copied with their original names and hashes.
 # A branch that is rewritten or deleted upstream keeps its old tip as retired/<sha12>.
 
@@ -11,6 +12,8 @@ set -euo pipefail
 
 NAME="${1:?name}"
 UPSTREAM="${2:?upstream url}"
+PREFIX="${3:-}"
+PREFIXES_IN_REPO="${PREFIXES_IN_REPO:-}"
 OWNER="${TARGET_OWNER:?TARGET_OWNER}"
 KEEP_PREFIXES="${KEEP_PREFIXES:-pin/ base/}"
 DESCRIPTION="Mirror for Luminaire kernel builds."
@@ -40,6 +43,7 @@ ensure_repo() {
 
 align_default_branch() {
     [ -z "${SKIP_API:-}" ] || return 0
+    [ -z "$PREFIX" ] || return 0
     local upstream_default
     upstream_default="$(git ls-remote --symref "$UPSTREAM" HEAD | awk '/^ref:/{sub("refs/heads/", "", $2); print $2}')"
     [ -n "$upstream_default" ] || return 0
@@ -69,6 +73,18 @@ is_kept_prefix() {
     return 1
 }
 
+owns_branch() {
+    local branch="$1" prefix
+    if [ -n "$PREFIX" ]; then
+        [[ "$branch" == "$PREFIX"* ]]
+        return
+    fi
+    for prefix in $PREFIXES_IN_REPO; do
+        [[ "$branch" == "$prefix"* ]] && return 1
+    done
+    return 0
+}
+
 ensure_repo
 
 work="$(mktemp -d)"
@@ -91,7 +107,7 @@ declare -a updates=() deletions=()
 updated=0 created=0 rewritten=0 removed=0 newtags=0
 
 while read -r sha ref; do
-    branch="${ref#refs/up/heads/}"
+    branch="${PREFIX}${ref#refs/up/heads/}"
     current="$(git rev-parse -q --verify "refs/tgt/heads/${branch}" || true)"
     [ "$current" != "$sha" ] || continue
     if [ -z "$current" ]; then
@@ -103,12 +119,13 @@ while read -r sha ref; do
         rewritten=$((rewritten + 1))
         warn "${branch} was rewritten upstream — keeping ${current:0:12} as retired/${current:0:12}"
     fi
-    updates+=("+refs/up/heads/${branch}:refs/heads/${branch}")
+    updates+=("+${ref}:refs/heads/${branch}")
 done < <(git for-each-ref --format='%(objectname) %(refname)' refs/up/heads)
 
 while read -r sha ref; do
     branch="${ref#refs/tgt/heads/}"
-    git rev-parse -q --verify "refs/up/heads/${branch}" > /dev/null && continue
+    owns_branch "$branch" || continue
+    git rev-parse -q --verify "refs/up/heads/${branch#"$PREFIX"}" > /dev/null && continue
     is_kept_prefix "$branch" && continue
     retire["$sha"]=1
     deletions+=(":refs/heads/${branch}")
@@ -116,10 +133,10 @@ while read -r sha ref; do
 done < <(git for-each-ref --format='%(objectname) %(refname)' refs/tgt/heads)
 
 while read -r sha ref; do
-    tag="${ref#refs/up/tags/}"
+    tag="${PREFIX}${ref#refs/up/tags/}"
     current="$(git rev-parse -q --verify "refs/tgt/tags/${tag}" || true)"
     if [ -z "$current" ]; then
-        updates+=("refs/up/tags/${tag}:refs/tags/${tag}")
+        updates+=("${ref}:refs/tags/${tag}")
         newtags=$((newtags + 1))
     elif [ "$current" != "$sha" ]; then
         warn "tag ${tag} moved upstream — keeping the mirror's copy"

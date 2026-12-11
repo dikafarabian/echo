@@ -38,7 +38,7 @@ on:
         type: boolean
         default: true
       SUSFS-PERSHOOT:
-        description: "SUSFS-PERSHOOT (pershoot/susfs4ksu)"
+        description: "SUSFS-PERSHOOT (pershoot/susfs4ksu, branches under pershoot/)"
         type: boolean
         default: true
 
@@ -64,8 +64,10 @@ jobs:
           else
             selected=$(echo "$INPUTS_JSON" | jq -c '[to_entries[] | select(.value == true or .value == "true") | .key]')
           fi
-          mirrors=$(jq -c --argjson selected "$selected" \
-            '[to_entries[] | select(.key as $k | $selected | index($k)) | {name: .key, url: .value}]' mirrors.json)
+          mirrors=$(jq -c --argjson selected "$selected" '. as $all
+            | [to_entries[] | select(.key as $k | $selected | index($k)) | .value as $v
+              | {name: .key, repo: $v.repo, url: $v.url, prefix: ($v.prefix // ""),
+                 prefixes: ([$all[] | select(.repo == $v.repo) | (.prefix // empty)] | join(" "))}]' mirrors.json)
           [ "$(echo "$mirrors" | jq length)" -gt 0 ] || { echo "::error::No mirror selected."; exit 1; }
           echo "mirrors=${mirrors}" >> "$GITHUB_OUTPUT"
 
@@ -85,7 +87,8 @@ jobs:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           TARGET_OWNER: ${{ github.repository_owner }}
-        run: bash sync.sh "${{ matrix.mirror.name }}" "${{ matrix.mirror.url }}"
+          PREFIXES_IN_REPO: ${{ matrix.mirror.prefixes }}
+        run: bash sync.sh "${{ matrix.mirror.repo }}" "${{ matrix.mirror.url }}" "${{ matrix.mirror.prefix }}"
 
   keep-alive:
     name: "Keep schedule alive"
