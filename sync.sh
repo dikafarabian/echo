@@ -125,6 +125,8 @@ declare -a pin_updates=() updates=() deletions=()
 updated=0 created=0 rewritten=0 removed=0 newtags=0 removedtags=0 pinned_kept=0 pins_added=0 pins_removed=0
 
 for sha in $pinned; do
+    git cat-file -e "${sha}^{commit}" 2> /dev/null \
+        || timeout 120 git fetch -q --no-tags "$UPSTREAM" "$sha" 2> /dev/null || true
     if ! git cat-file -e "${sha}^{commit}" 2> /dev/null; then
         [ -n "$PREFIXES_IN_REPO" ] || warn "pinned commit ${sha:0:12} is not in the mirror or upstream anymore"
         continue
