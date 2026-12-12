@@ -7,7 +7,8 @@
 # FETCH_TIMEOUT (seconds) limits each upstream fetch attempt, default 900.
 # PREFIX is put in front of every branch and tag name when one repo mirrors several upstreams.
 # Branches and tags are copied with their original names and hashes.
-# A branch that is rewritten or deleted upstream keeps its old tip as retired/<sha12>.
+# A branch that is rewritten or deleted upstream keeps its old tip as the branch retired/<sha12>.
+# Retired tips are branches, not tags, so git describe in upstream build scripts never picks them.
 
 set -euo pipefail
 
@@ -16,7 +17,7 @@ UPSTREAM="${2:?upstream url}"
 PREFIX="${3:-}"
 PREFIXES_IN_REPO="${PREFIXES_IN_REPO:-}"
 OWNER="${TARGET_OWNER:?TARGET_OWNER}"
-KEEP_PREFIXES="${KEEP_PREFIXES:-pin/ base/}"
+KEEP_PREFIXES="${KEEP_PREFIXES:-pin/ base/ retired/}"
 DESCRIPTION="Mirror for Luminaire kernel builds."
 TARGET_URL="${TARGET_URL:-https://x-access-token:${SYNC_TOKEN:?SYNC_TOKEN}@github.com/${OWNER}/${NAME}.git}"
 CHUNK=100
@@ -159,9 +160,9 @@ done < <(git for-each-ref --format='%(objectname) %(refname)' refs/tgt/tags)
 
 retire_specs=()
 for sha in "${!retire[@]}"; do
-    git rev-parse -q --verify "refs/tgt/tags/retired/${sha:0:12}" > /dev/null && continue
+    git rev-parse -q --verify "refs/tgt/heads/retired/${sha:0:12}" > /dev/null && continue
     git update-ref "refs/retire/${sha:0:12}" "$sha"
-    retire_specs+=("refs/retire/${sha:0:12}:refs/tags/retired/${sha:0:12}")
+    retire_specs+=("refs/retire/${sha:0:12}:refs/heads/retired/${sha:0:12}")
 done
 
 if [ "${#retire_specs[@]}" -gt 0 ]; then
