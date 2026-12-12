@@ -1,4 +1,4 @@
-name: "🪞 KSU Sync (pure mirror)"
+name: "Mirror Sync (pure mirror)"
 run-name: "${{ github.event_name == 'schedule' && '🌀 Sync all (scheduled)' || '🌀 Sync selected' }}"
 on:
   schedule:
