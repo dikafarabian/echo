@@ -2,7 +2,7 @@ name: "🪞 KSU Sync (pure mirror)"
 run-name: "${{ github.event_name == 'schedule' && '🌀 Sync all (scheduled)' || '🌀 Sync selected' }}"
 on:
   schedule:
-    - cron: "17 */12 * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
     inputs:
       KernelSU:
@@ -44,6 +44,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: mirror-sync
+  cancel-in-progress: false
 
 jobs:
   prepare-matrix:
