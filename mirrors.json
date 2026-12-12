@@ -1,11 +1,11 @@
 {
-  "KernelSU": { "repo": "KernelSU", "url": "https://github.com/tiann/KernelSU.git"},
-  "KowSU": { "repo": "KowSU", "url": "https://github.com/KOWX712/KernelSU.git"},
-  "MidoriSU": { "repo": "MidoriSU", "url": "https://github.com/midori01/KernelSU.git"},
-  "KernelSU-Next": { "repo": "KernelSU-Next", "url": "https://github.com/pershoot/KernelSU-Next.git"},
-  "SukiSU-Nova": { "repo": "SukiSU-Nova", "url": "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU.git"},
-  "BakaSU": { "repo": "BakaSU", "url": "https://github.com/Baka-SU/BakaSU.git"},
-  "FinaSU": { "repo": "FinaSU", "url": "https://github.com/LyraVoid/FinaSU.git"},
-  "susfs4ksu": { "repo": "susfs4ksu", "url": "https://gitlab.com/simonpunk/susfs4ksu.git"},
-  "susfs4ksu-pershoot": { "repo": "susfs4ksu", "url": "https://gitlab.com/pershoot/susfs4ksu.git", "prefix": "pershoot/"}
+  "KernelSU": {"repo": "KernelSU", "url": "https://github.com/tiann/KernelSU.git", "pins": "^ksu$"},
+  "KowSU": {"repo": "KowSU", "url": "https://github.com/KOWX712/KernelSU.git", "pins": "^(kowsu|midorisu)$"},
+  "MidoriSU": {"repo": "MidoriSU", "url": "https://github.com/midori01/KernelSU.git", "pins": "^midorisu_kow$"},
+  "KernelSU-Next": {"repo": "KernelSU-Next", "url": "https://github.com/pershoot/KernelSU-Next.git", "pins": "^ksunext$"},
+  "SukiSU-Nova": {"repo": "SukiSU-Nova", "url": "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU.git", "pins": "^(sukisu_builtin|sukisu)$"},
+  "BakaSU": {"repo": "BakaSU", "url": "https://github.com/Baka-SU/BakaSU.git", "pins": "^bakasu$"},
+  "FinaSU": {"repo": "FinaSU", "url": "https://github.com/LyraVoid/FinaSU.git", "pins": "^finasu$"},
+  "susfs4ksu": {"repo": "susfs4ksu", "url": "https://gitlab.com/simonpunk/susfs4ksu.git", "pins": "^susfs_"},
+  "susfs4ksu-pershoot": {"repo": "susfs4ksu", "url": "https://gitlab.com/pershoot/susfs4ksu.git", "prefix": "pershoot/", "pins": "^susfs_"}
 }
