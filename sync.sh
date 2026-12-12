@@ -108,7 +108,7 @@ retry 3 timeout "$FETCH_TIMEOUT" git fetch --no-tags "$UPSTREAM" '+refs/heads/*:
 
 declare -A retire=()
 declare -a updates=() deletions=()
-updated=0 created=0 rewritten=0 removed=0 newtags=0
+updated=0 created=0 rewritten=0 removed=0 newtags=0 removedtags=0
 
 while read -r sha ref; do
     branch="${PREFIX}${ref#refs/up/heads/}"
@@ -147,6 +147,16 @@ while read -r sha ref; do
     fi
 done < <(git for-each-ref --format='%(objectname) %(refname)' refs/up/tags)
 
+while read -r sha ref; do
+    tag="${ref#refs/tgt/tags/}"
+    [[ "$tag" != retired/* ]] || continue
+    owns_branch "$tag" || continue
+    git rev-parse -q --verify "refs/up/tags/${tag#"$PREFIX"}" > /dev/null && continue
+    [ -n "$(git for-each-ref --contains "$sha" --count=1 refs/up/heads)" ] || retire["$sha"]=1
+    deletions+=(":refs/tags/${tag}")
+    removedtags=$((removedtags + 1))
+done < <(git for-each-ref --format='%(objectname) %(refname)' refs/tgt/tags)
+
 retire_specs=()
 for sha in "${!retire[@]}"; do
     git rev-parse -q --verify "refs/tgt/tags/retired/${sha:0:12}" > /dev/null && continue
@@ -165,4 +175,4 @@ if [ "${#deletions[@]}" -gt 0 ]; then
     push_in_chunks "${deletions[@]}"
 fi
 
-log "done: ${created} new, ${updated} fast-forwarded, ${rewritten} rewritten, ${removed} removed, ${newtags} new tags, ${#retire_specs[@]} retired"
+log "done: ${created} new, ${updated} fast-forwarded, ${rewritten} rewritten, ${removed} removed, ${newtags} new tags, ${removedtags} tags removed, ${#retire_specs[@]} retired"
