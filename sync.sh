@@ -4,6 +4,7 @@
 # 🪞 PURE MIRROR — one upstream into one repo
 # ======================================================
 # Usage: sync.sh REPO UPSTREAM_URL [PREFIX]
+# FETCH_TIMEOUT (seconds) limits each upstream fetch attempt, default 900.
 # PREFIX is put in front of every branch and tag name when one repo mirrors several upstreams.
 # Branches and tags are copied with their original names and hashes.
 # A branch that is rewritten or deleted upstream keeps its old tip as retired/<sha12>.
@@ -19,6 +20,7 @@ KEEP_PREFIXES="${KEEP_PREFIXES:-pin/ base/}"
 DESCRIPTION="Mirror for Luminaire kernel builds."
 TARGET_URL="${TARGET_URL:-https://x-access-token:${SYNC_TOKEN:?SYNC_TOKEN}@github.com/${OWNER}/${NAME}.git}"
 CHUNK=100
+FETCH_TIMEOUT="${FETCH_TIMEOUT:-900}"
 
 log() { echo "[LOG] ${NAME}: $*"; }
 warn() { echo "[WARN] ${NAME}: $*"; }
@@ -93,14 +95,16 @@ git init -q --bare "$work"
 cd "$work"
 git config http.postBuffer 524288000
 git config http.version HTTP/1.1
-
-log "fetching upstream"
-retry 3 timeout 900 git fetch -q --no-tags "$UPSTREAM" '+refs/heads/*:refs/up/heads/*' '+refs/tags/*:refs/up/tags/*' \
-    || die "upstream unreachable"
-[ -n "$(git for-each-ref refs/up/heads)" ] || die "upstream returned no branches — refusing to touch the mirror"
+git config http.lowSpeedLimit 1000
+git config http.lowSpeedTime 120
 
 log "reading current mirror"
 retry 3 timeout 900 git fetch -q --no-tags "$TARGET_URL" '+refs/heads/*:refs/tgt/heads/*' '+refs/tags/*:refs/tgt/tags/*' || true
+
+log "fetching upstream"
+retry 3 timeout "$FETCH_TIMEOUT" git fetch --no-tags "$UPSTREAM" '+refs/heads/*:refs/up/heads/*' '+refs/tags/*:refs/up/tags/*' \
+    || die "upstream unreachable"
+[ -n "$(git for-each-ref refs/up/heads)" ] || die "upstream returned no branches — refusing to touch the mirror"
 
 declare -A retire=()
 declare -a updates=() deletions=()
