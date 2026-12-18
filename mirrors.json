@@ -3,7 +3,7 @@
   "KowSU": {"repo": "KowSU", "url": "https://github.com/KOWX712/KernelSU.git", "pins": "^(kowsu|midorisu)$"},
   "MidoriSU": {"repo": "MidoriSU", "url": "https://github.com/midori01/KernelSU.git", "pins": "^midorisu_kow$"},
   "KernelSU-Next": {"repo": "KernelSU-Next", "url": "https://github.com/pershoot/KernelSU-Next.git", "pins": "^ksunext$"},
-  "SukiSU-Nova": {"repo": "SukiSU-Nova", "url": "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU.git", "pins": "^(sukisu_builtin|sukisu)$"},
+  "SukiSU-Nova": {"repo": "SukiSU-Nova", "url": "https://git.nya.shirkneko.top:20003/shirkneko/SukiSU.git", "pins": "^(sukisu_builtin|sukisu)$"},
   "BakaSU": {"repo": "BakaSU", "url": "https://github.com/Baka-SU/BakaSU.git", "pins": "^bakasu$"},
   "FinaSU": {"repo": "FinaSU", "url": "https://github.com/LyraVoid/FinaSU.git", "pins": "^finasu$"},
   "susfs4ksu": {"repo": "susfs4ksu", "url": "https://gitlab.com/simonpunk/susfs4ksu.git", "pins": "^susfs_"},
