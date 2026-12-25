@@ -21,7 +21,7 @@ PIN_KEYS="${PIN_KEYS:-^$}"
 OWNER="${TARGET_OWNER:?TARGET_OWNER}"
 DESCRIPTION="Mirror for Luminaire kernel builds."
 TARGET_URL="${TARGET_URL:-https://x-access-token:${SYNC_TOKEN:?SYNC_TOKEN}@github.com/${OWNER}/${NAME}.git}"
-WORKBENCH_URL="${WORKBENCH_URL:-https://x-access-token:${SYNC_TOKEN:?SYNC_TOKEN}@github.com/${OWNER}/workbench.git}"
+WORKBENCH_URL="${WORKBENCH_URL:-https://github.com/chainonyourdoor/LuminaireProtocol.git}"
 CHUNK=100
 FETCH_TIMEOUT="${FETCH_TIMEOUT:-900}"
 
@@ -90,7 +90,7 @@ pinned_commits() {
     while read -r ref; do
         while read -r path; do
             git -C "$manifests" show "${ref}:${path}"
-        done < <(git -C "$manifests" ls-tree -r --name-only "$ref" -- kernel/ksu/manifests/ | grep '\.json$' || true)
+        done < <(git -C "$manifests" ls-tree -r --name-only "$ref" -- kernel/manifests/ | grep '\.json$' || true)
     done < <(git -C "$manifests" for-each-ref --format='%(refname)' refs/heads) \
         | jq -r --arg keys "$PIN_KEYS" 'to_entries[] | select(.key | test($keys)) | .value | objects | .pin // empty | select(test("^[0-9a-f]{40}$"))' \
         | sort -u
